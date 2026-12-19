@@ -1,0 +1,1166 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/favicon.ico">
+  <link rel="icon" href="/favicon.ico">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Jiecs">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="问题源自在 Bluefin 上装 MicroROS，出于串口很麻烦，不愿意用开发容器首先需要用 homebrew 装好 g++ 工具链，然后ln -s &#x2F;home&#x2F;linuxbrew&#x2F;.linuxbrew&#x2F;bin&#x2F;gcc-15 &#x2F;var&#x2F;home&#x2F;chen&#x2F;.local&#x2F;bin&#x2F;gccln -s &#x2F;home&#x2F;linuxbrew&#x2F;.linuxbrew&#x2F;bin&#x2F;g++-15 &#x2F;var&#x2F;home&#x2F;ch">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ESP-IDF MicroROS 环境搭建踩坑记录">
+<meta property="og:url" content="https://www.jiecs.top/archives/6f5fe1cf/index.html">
+<meta property="og:site_name" content="杰出兽的小宇宙">
+<meta property="og:description" content="问题源自在 Bluefin 上装 MicroROS，出于串口很麻烦，不愿意用开发容器首先需要用 homebrew 装好 g++ 工具链，然后ln -s &#x2F;home&#x2F;linuxbrew&#x2F;.linuxbrew&#x2F;bin&#x2F;gcc-15 &#x2F;var&#x2F;home&#x2F;chen&#x2F;.local&#x2F;bin&#x2F;gccln -s &#x2F;home&#x2F;linuxbrew&#x2F;.linuxbrew&#x2F;bin&#x2F;g++-15 &#x2F;var&#x2F;home&#x2F;ch">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-04-01T11:48:00.000Z">
+<meta property="article:modified_time" content="2026-12-19T16:12:18.989Z">
+<meta property="article:author" content="Jiecs">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="PlatformIO">
+<meta property="article:tag" content="嵌入式">
+<meta property="article:tag" content="教程">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>ESP-IDF MicroROS 环境搭建踩坑记录 - 杰出兽的小宇宙</title>
+
+  <link  rel="stylesheet" href="https://unpkg.jiecs.top/bootstrap@4.6.1/dist/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://unpkg.jiecs.top/hint.css@2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://unpkg.jiecs.top/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"www.jiecs.top","root":"/","version":"1.9.9","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":1},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body><!-- hexo injector body_begin start -->
+<style>
+footer {
+  position: relative;
+}
+
+iframe[loading="lazy"], .iframe-overlay {
+  position: absolute;
+  height: 265px;
+  width: 300px;
+  transform: scale(0.9) translateY(-120px) translateX(25px);
+  clip-path: inset(0 round 1.2rem);
+  bottom: -100px;
+  left: 0px;
+  z-index: 3;
+  transition: transform 0.3s ease, clip-path 0.3s ease;
+}
+
+/* 透明遮罩层 - 与iframe完全相同的定位和尺寸 */
+.iframe-overlay {
+  z-index: 4; /* 比iframe高一层 */
+  background: transparent;
+  cursor: pointer;
+  /* 默认在桌面端隐藏遮罩 */
+  display: none;
+}
+
+/* 展开状态时隐藏遮罩层，向右偏移展开iframe */
+iframe[loading="lazy"].expanded + .iframe-overlay {
+  display: none;
+}
+iframe[loading="lazy"].expanded {
+  transform: scale(1) scaleY(1) translateY(-120px) translateX(25px);
+  clip-path: inset(0 0 0 0 round 1.2rem);
+}
+
+/* 浅色模式反色 */
+:root[data-user-color-scheme="light"] iframe[loading="lazy"] {
+  filter: invert(1) hue-rotate(-200deg);
+}
+
+/* 中屏幕藏起来显示 */
+@media (max-width: 1700px) {
+  iframe[loading="lazy"], .iframe-overlay {
+    clip-path: inset(0 0 140px 0 round 1.2rem);
+    transform: scale(0.64);
+  }
+  iframe[loading="lazy"]:hover {
+    transform: scale(1) scaleY(1) translateY(-120px) translateX(25px);
+    clip-path: inset(0 round 1.2rem);
+  }
+
+  .iframe-overlay {
+    display: block; /* 藏起来的时候，就显示拦截点击的遮罩 */
+  }
+}
+
+/* 小屏幕徽章显示 */
+@media (max-width: 768px) {
+  iframe[loading="lazy"], .iframe-overlay {
+    clip-path: inset(0 0 183px 0 round 1.2rem);
+    bottom: -38px;
+    transform: scale(0.5) scaleY(0.93);
+    left: calc(50% - 150px);
+  }
+  iframe[loading="lazy"]:hover {
+    transform: scale(1) scaleY(1) translateY(-120px) translateX(0px);
+    clip-path: inset(0 0 0 0 round 1.2rem);
+  }
+
+  /* 展开的时候居中展开 */
+  iframe[loading="lazy"].expanded {
+    transform: scale(0.8) scaleY(1) translateY(-120px) translateX(0px);
+    clip-path: inset(0 0 0 0 round 1.2rem);
+  }
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const footer = document.querySelector('footer');
+
+  const ad = document.createElement('iframe');
+  ad.frameBorder = 0;
+  ad.src = "https://support.nodeget.com/page/promotion?id=334%20|%20jiesou";
+  ad.loading = "lazy";
+
+  // 创建透明遮罩层，移动设备上拦截点击事件（先展开）
+  const overlay = document.createElement('div');
+  overlay.className = 'iframe-overlay';
+  overlay.addEventListener('click', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    ad.classList.add('expanded');
+  });
+  footer.appendChild(ad);
+  footer.appendChild(overlay);
+
+  // 点击 footer 外部区域收起
+  document.addEventListener('click', function(e) {
+    if (!ad.contains(e.target)) {
+      ad.classList.remove('expanded');
+    }
+  });
+});
+</script>
+<!-- hexo injector body_begin end -->
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 60vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>杰出兽的小宇宙</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/%E5%8A%A8%E6%80%81/" target="_self">
+                <i class="iconfont icon-comment"></i>
+                <span>动态</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/boxes/" target="_blank">
+                <i class="iconfont icon-code"></i>
+                <span>项目</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" target="_self" href="javascript:;" role="button"
+                 data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+              <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                
+                  
+                  
+                  
+                  <a class="dropdown-item" href="https://www.alongw.cn" target="_self">
+                    
+                    <span>阿龙博客</span>
+                  </a>
+                
+              </div>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/%E5%8A%A8%E6%80%81/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-comment"></i>
+                  <span>动态</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/boxes/" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-code"></i>
+                  <span>项目</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            
+            <div class="col-12 mobile-grid-group-header">
+              <i class="iconfont icon-link-fill"></i>
+              <span>友链</span>
+            </div>
+            
+              
+              
+              
+              <div class="col-4 mobile-grid-cell">
+                <a href="https://www.alongw.cn" target="_self">
+                  <div class="mobile-grid-item">
+                    <i class="iconfont icon-link-fill"></i>
+                    <span>阿龙博客</span>
+                  </div>
+                </a>
+              </div>
+            
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner"
+     style="background: url('https://api.jiecs.top/bingimg?idx=7&region=cn&resize=1') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">ESP-IDF MicroROS 环境搭建踩坑记录</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-04-01 11:48" pubdate>
+          2026年4月1日 中午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          5.4k 字
+        
+      </span>
+    
+
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">ESP-IDF MicroROS 环境搭建踩坑记录</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>问题源自在 Bluefin 上装 MicroROS，出于串口很麻烦，不愿意用开发容器<br>首先需要用 homebrew 装好 g++ 工具链，然后<br><code>ln -s /home/linuxbrew/.linuxbrew/bin/gcc-15 /var/home/chen/.local/bin/gcc</code><br><code>ln -s /home/linuxbrew/.linuxbrew/bin/g++-15 /var/home/chen/.local/bin/g++</code></p>
+</blockquote>
+<p>下面这份按“故障现象 → 根因 → 处理”的工程笔记整理。</p>
+<h1 id="micro-ROS-ESP-IDF-集成排障笔记"><a href="#micro-ROS-ESP-IDF-集成排障笔记" class="headerlink" title="micro-ROS + ESP-IDF 集成排障笔记"></a>micro-ROS + ESP-IDF 集成排障笔记</h1><h2 id="1-先统一环境版本，不要混用多个-IDF"><a href="#1-先统一环境版本，不要混用多个-IDF" class="headerlink" title="1. 先统一环境版本，不要混用多个 IDF"></a>1. 先统一环境版本，不要混用多个 IDF</h2><p><strong>现象</strong><br>依赖明明装了，但构建里还是报 <code>colcon: command not found</code>、<code>ament_cmake not found</code>。日志里还能看到：依赖装在 <code>v5.5.3</code>，但实际 <code>idf.py</code> &#x2F; Python 用的是别的环境。</p>
+<p><strong>根因</strong><br>依赖安装环境和实际构建环境不是同一个 IDF venv。</p>
+<p><strong>处理</strong><br>统一到一套环境，整条链只用同一个 IDF。最终做法：</p>
+<ul>
+<li><p>固定用 <code>ESP-IDF v5.2.6</code></p>
+</li>
+<li><p><code>idf.py</code>、<code>python</code>、<code>pip</code>、<code>colcon</code> 全都来自 <code>~/.espressif/tools/python/v5.2.6/venv</code></p>
+</li>
+<li><p>任何一次构建前先确认：</p>
+<ul>
+<li><p><code>which idf.py</code></p>
+</li>
+<li><p><code>python -m pip -V</code></p>
+</li>
+<li><p><code>which colcon</code></p>
+</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-不要把-Homebrew-Python-放到前面"><a href="#2-不要把-Homebrew-Python-放到前面" class="headerlink" title="2. 不要把 Homebrew Python 放到前面"></a>2. 不要把 Homebrew Python 放到前面</h2><p><strong>现象</strong><br><code>ament_cmake_core</code> 报：</p>
+<ul>
+<li><p><code>ModuleNotFoundError: No module named &#39;catkin_pkg&#39;</code></p>
+</li>
+<li><p>实际执行脚本的是 <code>/home/linuxbrew/.linuxbrew/bin/python3</code>。</p>
+</li>
+</ul>
+<p><strong>根因</strong><br>PATH 里把 Homebrew 的 <code>python3</code> 提到了 IDF venv 前面，导致 <code>ament</code> 的 Python helper 没用到装好依赖的 IDF Python。</p>
+<p><strong>处理</strong><br>PATH 顺序必须保证：</p>
+<ol>
+<li><p><code>.../v5.2.6/venv/bin</code></p>
+</li>
+<li><p>host 工具链路径</p>
+</li>
+<li><p><code>/usr/bin:/bin</code></p>
+</li>
+</ol>
+<p>原则：</p>
+<ul>
+<li><p><strong>host 编译器可以来自 Homebrew</strong></p>
+</li>
+<li><p><strong>Python 必须来自 IDF venv</strong></p>
+</li>
+</ul>
+<hr>
+<h2 id="3-colcon-没找到，本质还是环境没统一"><a href="#3-colcon-没找到，本质还是环境没统一" class="headerlink" title="3. colcon 没找到，本质还是环境没统一"></a>3. <code>colcon</code> 没找到，本质还是环境没统一</h2><p><strong>现象</strong><br><code>/bin/sh: colcon: 未找到命令</code>，构建停在 <code>micro_ros_dev/install</code>。</p>
+<p><strong>根因</strong><br><code>colcon</code> 没装进当前正在用的那个 IDF venv，或者 PATH 没指到那个 venv。</p>
+<p><strong>处理</strong><br>在<strong>当前构建实际使用</strong>的 IDF venv 里安装：</p>
+<ul>
+<li><p><code>catkin_pkg</code></p>
+</li>
+<li><p><code>lark-parser</code></p>
+</li>
+<li><p><code>colcon-common-extensions</code></p>
+</li>
+<li><p><code>empy</code></p>
+</li>
+</ul>
+<p>然后确认 <code>which colcon</code> 指向 <code>v5.2.6/venv/bin/colcon</code>。</p>
+<hr>
+<h2 id="4-ament-cmake-not-found-大多不是主因，是前置工作区坏了"><a href="#4-ament-cmake-not-found-大多不是主因，是前置工作区坏了" class="headerlink" title="4. ament_cmake not found 大多不是主因，是前置工作区坏了"></a>4. <code>ament_cmake not found</code> 大多不是主因，是前置工作区坏了</h2><p><strong>现象</strong><br><code>rcutils</code>、<code>rosidl_typesupport_interface</code>、<code>rmw_implementation_cmake</code> 一起报 <code>find_package(ament_cmake)</code> 失败。</p>
+<p><strong>根因</strong><br><code>micro_ros_src</code> 依赖 <code>micro_ros_dev/install</code> 里的 ament 基础包；只要 <code>micro_ros_dev</code> 前面因为 Python &#x2F; colcon &#x2F; 编译器问题没成功，后面就会统一表现成 <code>ament_cmake not found</code>。</p>
+<p><strong>处理</strong><br>看到这个错误时，先不要盯 <code>rcutils</code>。先做两件事：</p>
+<ul>
+<li><p>查 <code>micro_ros_dev/install</code> 里有没有 <code>ament_cmakeConfig.cmake</code></p>
+</li>
+<li><p>直接硬清理：</p>
+<ul>
+<li><p><code>rm -rf build</code></p>
+</li>
+<li><p><code>rm -rf components/micro_ros_espidf_component/micro_ros_dev</code></p>
+</li>
+<li><p><code>rm -rf components/micro_ros_espidf_component/micro_ros_src</code></p>
+</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="5-切到正确分支：不要用默认-kilted"><a href="#5-切到正确分支：不要用默认-kilted" class="headerlink" title="5. 切到正确分支：不要用默认 kilted"></a>5. 切到正确分支：不要用默认 <code>kilted</code></h2><p><strong>现象</strong><br>最初组件脚本里 clone 的是一整套 <code>kilted</code> 分支。</p>
+<p><strong>根因</strong><br>目标是 <strong>ROS 2 Humble</strong>，但组件默认拉的是 <code>kilted</code>，分支不匹配。</p>
+<p><strong>处理</strong><br>直接换成：</p>
+<ul>
+<li><p><code>micro_ros_espidf_component</code> 的 <code>humble</code> 分支</p>
+</li>
+<li><p>后续由它的 <code>libmicroros.mk</code> 拉起整套 <code>humble</code> 依赖。日志里已能看到切到 <code>humble</code> 后 clone 的仓库分支也变成 <code>humble</code>。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-Host-工具链和-target-工具链要分清"><a href="#6-Host-工具链和-target-工具链要分清" class="headerlink" title="6. Host 工具链和 target 工具链要分清"></a>6. Host 工具链和 target 工具链要分清</h2><p><strong>现象</strong><br>一开始反复出现 host 侧奇怪失败；后面又看到 menuconfig 阶段 target 编译器正常是 <code>xtensa-esp32-elf-gcc</code>。</p>
+<p><strong>根因</strong><br>这里有两套工具链：</p>
+<ul>
+<li><p><strong>target</strong>：ESP32 交叉编译器，IDF 自己管理</p>
+</li>
+<li><p><strong>host</strong>：<code>micro_ros_dev</code> &#x2F; <code>colcon</code> &#x2F; <code>ament</code> 构建时用的本机工具链</p>
+</li>
+</ul>
+<p>host 阶段如果 PATH 被 target 工具链污染，就会出各种离谱错误。</p>
+<p><strong>处理</strong><br>只修 host 侧：</p>
+<ul>
+<li><p><code>AS=/usr/bin/as</code></p>
+</li>
+<li><p><code>CXX=/home/linuxbrew/.linuxbrew/bin/g++-15</code></p>
+</li>
+<li><p>host <code>gcc/g++</code> 可来自 Homebrew</p>
+</li>
+<li><p>但 Python 仍然必须是 IDF venv</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-Transport-配置不能自相矛盾"><a href="#7-Transport-配置不能自相矛盾" class="headerlink" title="7. Transport 配置不能自相矛盾"></a>7. Transport 配置不能自相矛盾</h2><p><strong>现象 A</strong><br><code>microxrcedds_client</code> 去编 <code>udp_transport_posix.h</code>，然后报 <code>sys/socket.h: No such file or directory</code>。</p>
+<p><strong>根因 A</strong><br>配置残留了 UDP&#x2F;POSIX 路径，但目标平台是 ESP-IDF，不该走 POSIX UDP transport。</p>
+<p><strong>现象 B</strong><br>切到 serial 后，又报：</p>
+<ul>
+<li><p><code>struct uxrSerialPlatform platform;</code></p>
+</li>
+<li><p><code>field &#39;platform&#39; has incomplete type</code>。</p>
+</li>
+</ul>
+<p><strong>根因 B</strong><br>ESP-IDF 这条集成路径不适合直接用内建 <code>serial</code> transport。</p>
+<p><strong>处理</strong><br>最终走 <strong>custom transport</strong>，不要走内建 <code>serial</code> &#x2F; <code>udp</code>：</p>
+<ul>
+<li><p><code>UCLIENT_PROFILE_UDP=OFF</code></p>
+</li>
+<li><p><code>UCLIENT_PROFILE_TCP=OFF</code></p>
+</li>
+<li><p><code>UCLIENT_PROFILE_DISCOVERY=OFF</code></p>
+</li>
+<li><p><code>UCLIENT_PROFILE_SERIAL=OFF</code></p>
+</li>
+<li><p><code>UCLIENT_PROFILE_CUSTOM_TRANSPORT=ON</code></p>
+</li>
+<li><p><code>RMW_UXRCE_TRANSPORT=custom</code></p>
+</li>
+</ul>
+<p>结论：<br><strong>ESP-IDF + UART 串口</strong>，在这个组件里应按 <strong>custom transport</strong> 做。</p>
+<hr>
+<h2 id="8-DISCOVERY-要关"><a href="#8-DISCOVERY-要关" class="headerlink" title="8. DISCOVERY 要关"></a>8. <code>DISCOVERY</code> 要关</h2><p><strong>现象</strong><br>transport 切串口后仍然容易把网络路径拉进来。</p>
+<p><strong>根因</strong><br><code>DISCOVERY</code> 是基于 UDP 的 agent 发现能力，串口链路不需要。</p>
+<p><strong>处理</strong><br>串口&#x2F;custom transport 场景固定：</p>
+<ul>
+<li><code>UCLIENT_PROFILE_DISCOVERY=OFF</code></li>
+</ul>
+<hr>
+<h2 id="9-EmPy-4-和-Humble-的-rosidl-adapter-不兼容"><a href="#9-EmPy-4-和-Humble-的-rosidl-adapter-不兼容" class="headerlink" title="9. EmPy 4 和 Humble 的 rosidl_adapter 不兼容"></a>9. EmPy 4 和 Humble 的 <code>rosidl_adapter</code> 不兼容</h2><p><strong>现象</strong><br><code>micro_ros_msgs</code> 阶段报：</p>
+<ul>
+<li><p><code>module &#39;em&#39; has no attribute &#39;BUFFERED_OPT&#39;</code></p>
+</li>
+<li><p><code>&#39;NoneType&#39; object has no attribute &#39;shutdown&#39;</code>。</p>
+</li>
+</ul>
+<p><strong>根因</strong><br>Humble 这套 <code>rosidl_adapter</code> 不能直接配 EmPy 4.x。</p>
+<p><strong>处理</strong><br>把 IDF venv 里的 <code>empy</code> 固定到 <strong>3.3.4</strong>。<br>不要用 4.x。</p>
+<hr>
+<h2 id="10-一看到-warning，不要先慌"><a href="#10-一看到-warning，不要先慌" class="headerlink" title="10. 一看到 warning，不要先慌"></a>10. 一看到 warning，不要先慌</h2><p><strong>现象</strong><br>中间大量 <code>stderr</code> 都是 warning，比如：</p>
+<ul>
+<li><p><code>SetuptoolsDeprecationWarning</code></p>
+</li>
+<li><p><code>CMake Deprecation Warning</code></p>
+</li>
+<li><p><code>unknown distribution option: tests_require</code></p>
+</li>
+<li><p><code>rcutils</code> 一堆 warning，但最后 <code>Finished &lt;&lt;&lt; rcutils</code>。</p>
+</li>
+</ul>
+<p><strong>根因</strong><br>很多包会把 warning 打到 stderr，不代表失败。</p>
+<p><strong>处理</strong><br>只看这两类信息：</p>
+<ul>
+<li><p><code>Failed &lt;&lt;&lt; xxx</code></p>
+</li>
+<li><p>第一处真正的 <code>Traceback</code> &#x2F; <code>fatal error</code></p>
+</li>
+</ul>
+<p>不要被 warning 带偏。</p>
+<hr>
+<h2 id="11-清理要清对目录"><a href="#11-清理要清对目录" class="headerlink" title="11. 清理要清对目录"></a>11. 清理要清对目录</h2><p><strong>问题</strong><br>	有几次是在 <code>components/</code> 子目录里跑命令，导致删错路径、<code>idf.py build</code> 也跑错目录。</p>
+<p><strong>处理</strong><br>所有清理和构建都在项目根目录执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">cd</span> /var/home/chen/Documents/dev/Projects/PlatformIOProjects/RobotCar-T1-MicroROS-IDF<br><span class="hljs-built_in">rm</span> -rf build<br><span class="hljs-built_in">rm</span> -rf components/micro_ros_espidf_component/micro_ros_dev<br><span class="hljs-built_in">rm</span> -rf components/micro_ros_espidf_component/micro_ros_src<br>idf.py build<br></code></pre></td></tr></table></figure>
+
+<hr>
+<h1 id="TL-DR：以后应该怎么做"><a href="#TL-DR：以后应该怎么做" class="headerlink" title="TL;DR：以后应该怎么做"></a>TL;DR：以后应该怎么做</h1><h2 id="最终稳定做法"><a href="#最终稳定做法" class="headerlink" title="最终稳定做法"></a>最终稳定做法</h2><ol>
+<li><p>固定用 <strong>ESP-IDF 5.2.6</strong></p>
+</li>
+<li><p>固定用 <strong><code>micro_ros_espidf_component</code> 的 <code>humble</code> 分支</strong></p>
+</li>
+<li><p>只在 <strong>IDF venv</strong> 里装依赖，不要装到别的 Python：</p>
+<ul>
+<li><p><code>catkin_pkg</code></p>
+</li>
+<li><p><code>lark-parser</code></p>
+</li>
+<li><p><code>colcon-common-extensions</code></p>
+</li>
+<li><p><code>empy==3.3.4</code></p>
+</li>
+</ul>
+</li>
+<li><p>PATH 顺序：</p>
+<ul>
+<li><p><code>.../v5.2.6/venv/bin</code></p>
+</li>
+<li><p><code>~/.local/bin</code></p>
+</li>
+<li><p><code>linuxbrew/bin</code></p>
+</li>
+<li><p><code>/usr/bin:/bin</code></p>
+</li>
+</ul>
+</li>
+<li><p>host 工具链只修这两个：</p>
+<ul>
+<li><p><code>AS=/usr/bin/as</code></p>
+</li>
+<li><p><code>CXX=/home/linuxbrew/.linuxbrew/bin/g++-15</code></p>
+</li>
+</ul>
+</li>
+<li><p>transport 走 <strong>custom transport + UART</strong></p>
+<ul>
+<li><p>不走 <code>udp</code></p>
+</li>
+<li><p>不走内建 <code>serial</code></p>
+</li>
+<li><p><code>DISCOVERY=OFF</code></p>
+</li>
+</ul>
+</li>
+<li><p>每次改完关键配置都做硬清理再 build</p>
+</li>
+</ol>
+<h2 id="推荐检查清单"><a href="#推荐检查清单" class="headerlink" title="推荐检查清单"></a>推荐检查清单</h2><p>每次开工前先看这 6 条：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">which</span> idf.py<br>python -m pip -V<br><span class="hljs-built_in">which</span> colcon<br><span class="hljs-built_in">which</span> python3<br><span class="hljs-built_in">which</span> as<br><span class="hljs-built_in">echo</span> <span class="hljs-variable">$IDF_PATH</span><br></code></pre></td></tr></table></figure>
+
+<p>目标状态：</p>
+<ul>
+<li><p><code>idf.py</code> &#x2F; <code>python3</code> &#x2F; <code>colcon</code> 都在 <code>v5.2.6/venv</code></p>
+</li>
+<li><p><code>as</code> 是 <code>/usr/bin/as</code></p>
+</li>
+<li><p><code>IDF_PATH</code> 是 <code>v5.2.6</code></p>
+</li>
+</ul>
+<h2 id="最后一句"><a href="#最后一句" class="headerlink" title="最后一句"></a>最后一句</h2><p>这类问题本质不是“某一个包坏了”，而是 <strong>分支、Python、IDF venv、host toolchain、transport 配置</strong> 五件事必须同时对齐。<br>以后按上面这份 checklist 走，基本不会再从头踩一遍。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">export</span> PATH=<span class="hljs-string">&quot;/var/home/chen/.local/bin:<span class="hljs-variable">$PATH</span>&quot;</span><br><span class="hljs-built_in">export</span> CXX=<span class="hljs-string">&quot;/home/linuxbrew/.linuxbrew/bin/g++-15&quot;</span><br><span class="hljs-built_in">export</span> AS=<span class="hljs-string">&quot;/usr/bin/as&quot;</span><br><span class="hljs-built_in">export</span> AR=<span class="hljs-string">&quot;/usr/bin/ar&quot;</span><br><span class="hljs-built_in">export</span> LD=<span class="hljs-string">&quot;/usr/bin/ld&quot;</span><br><span class="hljs-built_in">hash</span> -r<br><br>python -m pip install -U catkin_pkg lark-parser colcon-common-extensions <span class="hljs-string">&quot;empy==3.3.4&quot;</span><br><br><span class="hljs-built_in">rm</span> -rf build<br><span class="hljs-built_in">rm</span> -rf components/micro_ros_espidf_component/micro_ros_dev<br><span class="hljs-built_in">rm</span> -rf components/micro_ros_espidf_component/micro_ros_src<br><br>// 必须  submodule<br>git submodule add --depth=1 -b humble https://github.com/micro-ROS/micro_ros_espidf_component.git components/micro_ros_espidf_component<br><br>将 @RobotCar-T1-MicroROS/ 项目迁移到 @RobotCar-T1-MicroROS-IDF/                                              <br>  先只迁移核心逻辑，我已经把最麻烦的 MicroROS 依赖解决了                                                                                                                                  <br>  [Pasted text <span class="hljs-comment">#1 +11 lines]                                                                                                                                                              </span><br>  确保代码变化尽可能小                                                                                                                                                                    <br>  你可能需要 idf.py add-dependency <span class="hljs-string">&quot;espressif/mpu6050^1.2.1&quot;</span><br>  对了，你应该用 https://github.com/0x1abin/MultiButton 替换原来的 AceButton<br>  <br>https://github.com/micro-ROS/micro_ros_espidf_component/tree/humble/examples/int32_publisher_custom_transport<br>https://github.com/micro-ROS/micro_ros_platformio.git<br>  你是否检查过这两个存储库，确认 MicroROS serial 传输层配置正确？ <br>  你需要 <span class="hljs-built_in">source</span> /var/home/chen/.espressif/tools/activate_idf_v5.2.6.sh <br>  <br>❯ <span class="hljs-built_in">ls</span> ~/.local/bin/<br>ar  as  cc-switch  devcontainer  distrobox_sudo_askpass  g++  gcc  java  ld  obsidian  openocd  pio  platformio  <br></code></pre></td></tr></table></figure>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%8A%A8%E6%80%81/" class="category-chain-item">动态</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/%E6%95%99%E7%A8%8B/" class="print-no-link">#教程</a>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" class="print-no-link">#嵌入式</a>
+      
+        <a href="/tags/PlatformIO/" class="print-no-link">#PlatformIO</a>
+      
+        <a href="/tags/AI/" class="print-no-link">#AI</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/archives/671b051e/" title="ESP-IDF include 头文件 C++ IntelliSense 飘红解决">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">ESP-IDF include 头文件 C++ IntelliSense 飘红解决</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/archives/4c3d228a/" title="Lerobot 深度研究：Dynamixel 兼容性与 DIY 方案全解析">
+                        <span class="hidden-mobile">Lerobot 深度研究：Dynamixel 兼容性与 DIY 方案全解析</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="/follow" target="_blank" rel="nofollow noopener"><span>Follow</span></a> | <a href="/thanks" target="_blank" rel="nofollow noopener"><span>Thanks</span></a> | <a href="/privacy-policy" target="_blank" rel="nofollow noopener"><span>Privacy</span></a> | <a href="https://jiecs-status.betteruptime.com" target="_blank" rel="nofollow noopener"><span>Status</span></a> <br> Since 2020 | Jiecs All Rights Reserved 
+    </div>
+  
+  
+  
+    <!-- 备案信息 ICP for China -->
+    <div class="beian">
+  <span>
+    <a href="http://beian.miit.gov.cn/" target="_blank" rel="nofollow noopener">
+      浙ICP备2021024503号
+    </a>
+  </span>
+  
+</div>
+
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="https://unpkg.jiecs.top/jquery@3.6.4/dist/jquery.min.js" ></script>
+<script  src="https://unpkg.jiecs.top/bootstrap@4.6.1/dist/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://unpkg.jiecs.top/tocbot@4.20.1/dist/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://unpkg.jiecs.top/clipboard@2.0.11/dist/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://unpkg.jiecs.top/anchor-js@5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://unpkg.jiecs.top/@fancyapps/fancybox@3.5.7/dist/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+<!-- hexo injector body_end start -->
+<script src="/js/resize_image.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.jiecs.top/@waline/client@3.16.1/dist/waline.css">
+
+<link rel="stylesheet" href="/css/post_custom.css">
+
+<script src="https://unpkg.jiecs.top/@waline/client@3.16.1/dist/waline.umd.js"></script>
+
+<script src="/js/post_custom.js"></script>
+<script>
+  if (!(/jiecs.top|localhost/.test(location.host))) {
+    const re = /google|bing|baidu|sogou|soso|DuckDuckBot|yandex|msn/i; 
+    (re.test(navigator.userAgent)) ? location.host = 'www.jiecs.top' : null;
+  }
+</script>
+
+<script defer async>
+  dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack || '';
+  if (!dnt.startsWith('1') && !dnt.startsWith('yes') && !dnt.startsWith('on')) {
+
+    // Microsoft Clarity
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "83h7yd1jzh");
+
+    // 百度统计
+    var _hmt = _hmt || [];
+    (function () {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?e2bcbf5019e3c05e7631d4a3081b10d9";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+
+    // Google Analytics
+    let sc=document.createElement('script');
+    sc.async=true;
+    sc.src='https://www.googletagmanager.com/gtag/js?id=G-8QKELED2GX';
+    document.body.appendChild(sc);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-8QKELED2GX');
+  } else {
+    var footer = document.querySelector("div.footer-content");
+    footer.innerHTML = footer.innerHTML + "<br>I don't track ;)";
+  }
+</script>
+<script src="/js/custom.js"></script>
+<!-- hexo injector body_end end --></body>
+</html>
