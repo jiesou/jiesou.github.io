@@ -1,0 +1,389 @@
+> 问题源自在 Bluefin 上装 MicroROS，出于串口很麻烦，不愿意用开发容器
+> 首先需要用 homebrew 装好 g++ 工具链，然后
+> `ln -s /home/linuxbrew/.linuxbrew/bin/gcc-15 /var/home/chen/.local/bin/gcc`
+>`ln -s /home/linuxbrew/.linuxbrew/bin/g++-15 /var/home/chen/.local/bin/g++`
+
+下面这份按“故障现象 → 根因 → 处理”的工程笔记整理。
+
+# micro-ROS + ESP-IDF 集成排障笔记
+
+## 1. 先统一环境版本，不要混用多个 IDF
+
+**现象**  
+依赖明明装了，但构建里还是报 `colcon: command not found`、`ament_cmake not found`。日志里还能看到：依赖装在 `v5.5.3`，但实际 `idf.py` / Python 用的是别的环境。
+
+**根因**  
+依赖安装环境和实际构建环境不是同一个 IDF venv。
+
+**处理**  
+统一到一套环境，整条链只用同一个 IDF。最终做法：
+
+- 固定用 `ESP-IDF v5.2.6`
+    
+- `idf.py`、`python`、`pip`、`colcon` 全都来自 `~/.espressif/tools/python/v5.2.6/venv`
+    
+- 任何一次构建前先确认：
+    
+    - `which idf.py`
+        
+    - `python -m pip -V`
+        
+    - `which colcon`
+        
+
+---
+
+## 2. 不要把 Homebrew Python 放到前面
+
+**现象**  
+`ament_cmake_core` 报：
+
+- `ModuleNotFoundError: No module named 'catkin_pkg'`
+    
+- 实际执行脚本的是 `/home/linuxbrew/.linuxbrew/bin/python3`。
+    
+
+**根因**  
+PATH 里把 Homebrew 的 `python3` 提到了 IDF venv 前面，导致 `ament` 的 Python helper 没用到装好依赖的 IDF Python。
+
+**处理**  
+PATH 顺序必须保证：
+
+1. `.../v5.2.6/venv/bin`
+    
+2. host 工具链路径
+    
+3. `/usr/bin:/bin`
+    
+
+原则：
+
+- **host 编译器可以来自 Homebrew**
+    
+- **Python 必须来自 IDF venv**
+    
+
+---
+
+## 3. `colcon` 没找到，本质还是环境没统一
+
+**现象**  
+`/bin/sh: colcon: 未找到命令`，构建停在 `micro_ros_dev/install`。
+
+**根因**  
+`colcon` 没装进当前正在用的那个 IDF venv，或者 PATH 没指到那个 venv。
+
+**处理**  
+在**当前构建实际使用**的 IDF venv 里安装：
+
+- `catkin_pkg`
+    
+- `lark-parser`
+    
+- `colcon-common-extensions`
+    
+- `empy`
+    
+
+然后确认 `which colcon` 指向 `v5.2.6/venv/bin/colcon`。
+
+---
+
+## 4. `ament_cmake not found` 大多不是主因，是前置工作区坏了
+
+**现象**  
+`rcutils`、`rosidl_typesupport_interface`、`rmw_implementation_cmake` 一起报 `find_package(ament_cmake)` 失败。
+
+**根因**  
+`micro_ros_src` 依赖 `micro_ros_dev/install` 里的 ament 基础包；只要 `micro_ros_dev` 前面因为 Python / colcon / 编译器问题没成功，后面就会统一表现成 `ament_cmake not found`。
+
+**处理**  
+看到这个错误时，先不要盯 `rcutils`。先做两件事：
+
+- 查 `micro_ros_dev/install` 里有没有 `ament_cmakeConfig.cmake`
+    
+- 直接硬清理：
+    
+    - `rm -rf build`
+        
+    - `rm -rf components/micro_ros_espidf_component/micro_ros_dev`
+        
+    - `rm -rf components/micro_ros_espidf_component/micro_ros_src`
+        
+
+---
+
+## 5. 切到正确分支：不要用默认 `kilted`
+
+**现象**  
+最初组件脚本里 clone 的是一整套 `kilted` 分支。
+
+**根因**  
+目标是 **ROS 2 Humble**，但组件默认拉的是 `kilted`，分支不匹配。
+
+**处理**  
+直接换成：
+
+- `micro_ros_espidf_component` 的 `humble` 分支
+    
+- 后续由它的 `libmicroros.mk` 拉起整套 `humble` 依赖。日志里已能看到切到 `humble` 后 clone 的仓库分支也变成 `humble`。
+    
+
+---
+
+## 6. Host 工具链和 target 工具链要分清
+
+**现象**  
+一开始反复出现 host 侧奇怪失败；后面又看到 menuconfig 阶段 target 编译器正常是 `xtensa-esp32-elf-gcc`。
+
+**根因**  
+这里有两套工具链：
+
+- **target**：ESP32 交叉编译器，IDF 自己管理
+    
+- **host**：`micro_ros_dev` / `colcon` / `ament` 构建时用的本机工具链
+    
+
+host 阶段如果 PATH 被 target 工具链污染，就会出各种离谱错误。
+
+**处理**  
+只修 host 侧：
+
+- `AS=/usr/bin/as`
+    
+- `CXX=/home/linuxbrew/.linuxbrew/bin/g++-15`
+    
+- host `gcc/g++` 可来自 Homebrew
+    
+- 但 Python 仍然必须是 IDF venv
+    
+
+---
+
+## 7. Transport 配置不能自相矛盾
+
+**现象 A**  
+`microxrcedds_client` 去编 `udp_transport_posix.h`，然后报 `sys/socket.h: No such file or directory`。
+
+**根因 A**  
+配置残留了 UDP/POSIX 路径，但目标平台是 ESP-IDF，不该走 POSIX UDP transport。
+
+**现象 B**  
+切到 serial 后，又报：
+
+- `struct uxrSerialPlatform platform;`
+    
+- `field 'platform' has incomplete type`。
+    
+
+**根因 B**  
+ESP-IDF 这条集成路径不适合直接用内建 `serial` transport。
+
+**处理**  
+最终走 **custom transport**，不要走内建 `serial` / `udp`：
+
+- `UCLIENT_PROFILE_UDP=OFF`
+    
+- `UCLIENT_PROFILE_TCP=OFF`
+    
+- `UCLIENT_PROFILE_DISCOVERY=OFF`
+    
+- `UCLIENT_PROFILE_SERIAL=OFF`
+    
+- `UCLIENT_PROFILE_CUSTOM_TRANSPORT=ON`
+    
+- `RMW_UXRCE_TRANSPORT=custom`
+    
+
+结论：  
+**ESP-IDF + UART 串口**，在这个组件里应按 **custom transport** 做。
+
+---
+
+## 8. `DISCOVERY` 要关
+
+**现象**  
+transport 切串口后仍然容易把网络路径拉进来。
+
+**根因**  
+`DISCOVERY` 是基于 UDP 的 agent 发现能力，串口链路不需要。
+
+**处理**  
+串口/custom transport 场景固定：
+
+- `UCLIENT_PROFILE_DISCOVERY=OFF`
+    
+
+---
+
+## 9. EmPy 4 和 Humble 的 `rosidl_adapter` 不兼容
+
+**现象**  
+`micro_ros_msgs` 阶段报：
+
+- `module 'em' has no attribute 'BUFFERED_OPT'`
+    
+- `'NoneType' object has no attribute 'shutdown'`。
+    
+
+**根因**  
+Humble 这套 `rosidl_adapter` 不能直接配 EmPy 4.x。
+
+**处理**  
+把 IDF venv 里的 `empy` 固定到 **3.3.4**。  
+不要用 4.x。
+
+---
+
+## 10. 一看到 warning，不要先慌
+
+**现象**  
+中间大量 `stderr` 都是 warning，比如：
+
+- `SetuptoolsDeprecationWarning`
+    
+- `CMake Deprecation Warning`
+    
+- `unknown distribution option: tests_require`
+    
+- `rcutils` 一堆 warning，但最后 `Finished <<< rcutils`。
+    
+
+**根因**  
+很多包会把 warning 打到 stderr，不代表失败。
+
+**处理**  
+只看这两类信息：
+
+- `Failed <<< xxx`
+    
+- 第一处真正的 `Traceback` / `fatal error`
+    
+
+不要被 warning 带偏。
+
+---
+
+## 11. 清理要清对目录
+
+**问题**  
+	有几次是在 `components/` 子目录里跑命令，导致删错路径、`idf.py build` 也跑错目录。
+
+**处理**  
+所有清理和构建都在项目根目录执行：
+
+```bash
+cd /var/home/chen/Documents/dev/Projects/PlatformIOProjects/RobotCar-T1-MicroROS-IDF
+rm -rf build
+rm -rf components/micro_ros_espidf_component/micro_ros_dev
+rm -rf components/micro_ros_espidf_component/micro_ros_src
+idf.py build
+```
+
+---
+
+# TL;DR：以后应该怎么做
+
+## 最终稳定做法
+
+1. 固定用 **ESP-IDF 5.2.6**
+    
+2. 固定用 **`micro_ros_espidf_component` 的 `humble` 分支**
+    
+3. 只在 **IDF venv** 里装依赖，不要装到别的 Python：
+    
+    - `catkin_pkg`
+        
+    - `lark-parser`
+        
+    - `colcon-common-extensions`
+        
+    - `empy==3.3.4`
+        
+4. PATH 顺序：
+    
+    - `.../v5.2.6/venv/bin`
+        
+    - `~/.local/bin`
+        
+    - `linuxbrew/bin`
+        
+    - `/usr/bin:/bin`
+        
+5. host 工具链只修这两个：
+    
+    - `AS=/usr/bin/as`
+        
+    - `CXX=/home/linuxbrew/.linuxbrew/bin/g++-15`
+        
+6. transport 走 **custom transport + UART**
+    
+    - 不走 `udp`
+        
+    - 不走内建 `serial`
+        
+    - `DISCOVERY=OFF`
+        
+7. 每次改完关键配置都做硬清理再 build
+    
+
+## 推荐检查清单
+
+每次开工前先看这 6 条：
+
+```bash
+which idf.py
+python -m pip -V
+which colcon
+which python3
+which as
+echo $IDF_PATH
+```
+
+目标状态：
+
+- `idf.py` / `python3` / `colcon` 都在 `v5.2.6/venv`
+    
+- `as` 是 `/usr/bin/as`
+    
+- `IDF_PATH` 是 `v5.2.6`
+    
+
+## 最后一句
+
+这类问题本质不是“某一个包坏了”，而是 **分支、Python、IDF venv、host toolchain、transport 配置** 五件事必须同时对齐。  
+以后按上面这份 checklist 走，基本不会再从头踩一遍。
+
+
+```
+export PATH="/var/home/chen/.local/bin:$PATH"
+export CXX="/home/linuxbrew/.linuxbrew/bin/g++-15"
+export AS="/usr/bin/as"
+export AR="/usr/bin/ar"
+export LD="/usr/bin/ld"
+hash -r
+
+python -m pip install -U catkin_pkg lark-parser colcon-common-extensions "empy==3.3.4"
+
+rm -rf build
+rm -rf components/micro_ros_espidf_component/micro_ros_dev
+rm -rf components/micro_ros_espidf_component/micro_ros_src
+
+// 必须  submodule
+git submodule add --depth=1 -b humble https://github.com/micro-ROS/micro_ros_espidf_component.git components/micro_ros_espidf_component
+
+将 @RobotCar-T1-MicroROS/ 项目迁移到 @RobotCar-T1-MicroROS-IDF/                                              
+  先只迁移核心逻辑，我已经把最麻烦的 MicroROS 依赖解决了                                                                                                                                  
+  [Pasted text #1 +11 lines]                                                                                                                                                              
+  确保代码变化尽可能小                                                                                                                                                                    
+  你可能需要 idf.py add-dependency "espressif/mpu6050^1.2.1"
+  对了，你应该用 https://github.com/0x1abin/MultiButton 替换原来的 AceButton
+  
+https://github.com/micro-ROS/micro_ros_espidf_component/tree/humble/examples/int32_publisher_custom_transport
+https://github.com/micro-ROS/micro_ros_platformio.git
+  你是否检查过这两个存储库，确认 MicroROS serial 传输层配置正确？ 
+  你需要 source /var/home/chen/.espressif/tools/activate_idf_v5.2.6.sh 
+  
+❯ ls ~/.local/bin/
+ar  as  cc-switch  devcontainer  distrobox_sudo_askpass  g++  gcc  java  ld  obsidian  openocd  pio  platformio  
+```
